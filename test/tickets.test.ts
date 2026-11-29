@@ -61,8 +61,9 @@ test('a dish and a carafe: one todo ticket, without the carafe', async () => {
       table: 8,
       status: 'todo',
       lines: [
-        { id: 1, dish: 'Entrecôte-frites « hors budget »', quantity: 2, note: 'sans oignon' },
+        { id: 1, dish: 'Entrecôte-frites « hors budget »', quantity: 2, note: 'sans oignon', struck: false, mark: null },
       ],
+      banner: null,
     },
   ])
 })
@@ -148,8 +149,87 @@ test('ongoing service: 11 tickets, none for tables 7, 3 and 4', async () => {
     dish: 'Entrecôte-frites « hors budget »',
     quantity: 1,
     note: 'sans oignon',
+    struck: false,
+    mark: null,
   })
   assert.equal(number6?.table, 1)
   assert.deepEqual(list.find((ticket) => ticket.number === 12)?.lines.map((line) => line.dish), ['Tarte Tatin « best-seller »'])
   assert.deepEqual(list.filter((ticket) => ticket.table === 2).map((ticket) => ticket.number), [4, 9])
+})
+
+test('a ticket carries the three display fields, empty by default', async () => {
+  const app = emptyApp()
+  await open(app, 1)
+  await add(app, 1, 7)
+  await send(app, 1)
+  const [ticket] = await tickets(app)
+  assert.deepEqual(ticket?.lines[0], {
+    id: 1,
+    dish: 'Blanquette de veau « legacy »',
+    quantity: 1,
+    note: null,
+    struck: false,
+    mark: null,
+  })
+  assert.equal(ticket?.banner, null)
+})
+
+async function ticketCancelledMeanwhile(): Promise<Hono> {
+  const app = emptyApp()
+  await open(app, 1)
+  await add(app, 1, 5)
+  await send(app, 1)
+  await call(app, 'DELETE', '/api/orders/1/lines/1')
+  return app
+}
+
+test('stale screen: « → » on a ticket cancelled meanwhile: 409, the ticket stays listed and todo', async () => {
+  const app = await ticketCancelledMeanwhile()
+  const before = await tickets(app)
+  const { status, body } = await call<ErrorBody>(app, 'POST', '/api/kitchen/tickets/1/advance', { expected: 'advance' })
+  assert.equal(status, 409)
+  assert.deepEqual(body, { error: 'Ticket annulé entre-temps : relire l\'écran' })
+  assert.deepEqual(await tickets(app), before)
+  assert.equal(before[0]?.status, 'todo')
+})
+
+test('expected « remove » on a fully cancelled ticket: it is removed', async () => {
+  const app = await ticketCancelledMeanwhile()
+  const { status, body } = await call<Ticket>(app, 'POST', '/api/kitchen/tickets/1/advance', { expected: 'remove' })
+  assert.equal(status, 200)
+  assert.equal(body.status, 'served')
+  assert.deepEqual(await tickets(app), [])
+})
+
+test('expected « remove » on a ticket that is not cancelled: 409, nothing changes', async () => {
+  const app = emptyApp()
+  await open(app, 1)
+  await add(app, 1, 5)
+  await send(app, 1)
+  const before = await tickets(app)
+  const { status, body } = await call<ErrorBody>(app, 'POST', '/api/kitchen/tickets/1/advance', { expected: 'remove' })
+  assert.equal(status, 409)
+  assert.deepEqual(body, { error: 'Ce ticket n\'est pas annulé' })
+  assert.deepEqual(await tickets(app), before)
+})
+
+test('expected « advance » on a normal ticket, no body, body { expected: 3 }: the ticket advances', async () => {
+  const app = emptyApp()
+  await open(app, 1)
+  await add(app, 1, 5)
+  await send(app, 1)
+  const statuses = []
+  for (const body of [{ expected: 'advance' }, undefined, { expected: 3 }]) {
+    const response = await call<Ticket>(app, 'POST', '/api/kitchen/tickets/1/advance', body)
+    assert.equal(response.status, 200)
+    statuses.push(response.body.status)
+  }
+  assert.deepEqual(statuses, ['in-progress', 'ready', 'served'])
+})
+
+test('without body, a fully cancelled ticket is removed as before', async () => {
+  const app = await ticketCancelledMeanwhile()
+  const { status, body } = await call<Ticket>(app, 'POST', '/api/kitchen/tickets/1/advance')
+  assert.equal(status, 200)
+  assert.equal(body.status, 'served')
 })

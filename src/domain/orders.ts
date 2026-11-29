@@ -2,6 +2,8 @@ import type { DatabaseSync } from 'node:sqlite'
 import { isRejection, reject } from '../rejection.ts'
 import type { Rejection } from '../rejection.ts'
 import type { LineStatus, Order, OrderLine } from '../types.ts'
+import { resetSeen } from './allergy.ts'
+import { rejectIfStarted } from './cancellation.ts'
 
 export const ALLERGENS = ['gluten', 'lait', 'œuf', 'arachide', 'fruits à coque', 'poisson']
 
@@ -112,7 +114,11 @@ export function changeNote(db: DatabaseSync, commandId: number, lineId: number, 
   const cleanedNote = cleanNote(note)
   if (isRejection(cleanedNote)) return cleanedNote
   if (cleanedNote === line.note) return command
-  db.prepare('UPDATE lines SET note = ? WHERE id = ?').run(cleanedNote, lineId)
+  const started = rejectIfStarted(db, lineId)
+  if (started !== null) return started
+  db
+    .prepare('UPDATE lines SET note = ?, modified = ? WHERE id = ?')
+    .run(cleanedNote, line.status === 'sent' ? 1 : 0, lineId)
   return readOrder(db, commandId)
 }
 
@@ -122,7 +128,11 @@ export function cancelLine(db: DatabaseSync, orderId: number, lineId: number): O
   const line = findLine(order, lineId)
   if (isRejection(line)) return line
   if (line.status === 'draft') db.prepare('DELETE FROM lines WHERE id = ?').run(lineId)
-  if (line.status === 'sent') db.prepare('UPDATE lines SET cancelled = 1 WHERE id = ?').run(lineId)
+  if (line.status === 'sent') {
+    const started = rejectIfStarted(db, lineId)
+    if (started !== null) return started
+    db.prepare('UPDATE lines SET cancelled = 1 WHERE id = ?').run(lineId)
+  }
   return readOrder(db, orderId)
 }
 
@@ -139,6 +149,7 @@ export function declareAllergies(db: DatabaseSync, orderId: number, allergies: s
     if (!kept.includes(allergen)) kept.push(allergen)
   }
   db.prepare('UPDATE orders SET allergies = ? WHERE id = ?').run(JSON.stringify(kept), orderId)
+  if ([...kept].sort().join() !== [...order.allergies].sort().join()) resetSeen(db, orderId)
   return readOrder(db, orderId)
 }
 

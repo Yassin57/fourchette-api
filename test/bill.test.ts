@@ -10,8 +10,8 @@ const sharedApp = emptyApp()
 
 test('computeSlip: 2 × 7,50 € and 1 × 16,00 € make 31,00 €', () => {
   const bill = computeSlip([
-    { dish: 'Soupe', quantity: 2, priceCents: 750 },
-    { dish: 'Blanquette', quantity: 1, priceCents: 1600 },
+    { dish: 'Soupe', quantity: 2, priceCents: 750, category: 'starter', setMenu: false },
+    { dish: 'Blanquette', quantity: 1, priceCents: 1600, category: 'main', setMenu: false },
   ])
   assert.deepEqual(bill, {
     lines: [
@@ -57,9 +57,9 @@ test('the total of the bill is the sum of its lines', async () => {
 
 test('computeSlip: three lines, the total is right', () => {
   const lines: SlipLine[] = [
-    { dish: 'Foie gras', quantity: 1, priceCents: 1400 },
-    { dish: 'Entrecôte', quantity: 2, priceCents: 2600 },
-    { dish: 'Café', quantity: 3, priceCents: 250 },
+    { dish: 'Foie gras', quantity: 1, priceCents: 1400, category: 'starter', setMenu: false },
+    { dish: 'Entrecôte', quantity: 2, priceCents: 2600, category: 'main', setMenu: false },
+    { dish: 'Café', quantity: 3, priceCents: 250, category: 'drink', setMenu: false },
   ]
   const expected = computeSlip(lines)
   assert.deepEqual(computeSlip(lines), expected)
@@ -108,8 +108,8 @@ test('the bill of a paid order has two lines', async () => {
 
 test('computeSlip: the amounts of the lines add up', () => {
   const bill = computeSlip([
-    { dish: 'Velouté', quantity: 2, priceCents: 750 },
-    { dish: 'Veau', quantity: 1, priceCents: 1600 },
+    { dish: 'Velouté', quantity: 2, priceCents: 750, category: 'starter', setMenu: false },
+    { dish: 'Veau', quantity: 1, priceCents: 1600, category: 'main', setMenu: false },
   ])
   assert.equal(bill.total, 3100)
   assert.equal(bill.lines.length, 2)

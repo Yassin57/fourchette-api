@@ -23,7 +23,7 @@ export type Ticket = {
 export type BoardLine = { dishId: number; dish: string; remaining: number; soldOut: boolean }
 
 // GET  /api/kitchen/tickets                   → Ticket[], dans l'ordre d'affichage ; jamais de ticket « served »
-// POST /api/kitchen/tickets/:id/advance       → Ticket, ou 404 / 409 { error: string }
-// POST /api/kitchen/tickets/:id/seen          → Ticket, ou 404 / 409 { error: string }
+// POST /api/kitchen/tickets/:id/advance       → Ticket, ou 404 / 409 { error: string } ; corps facultatif { expected: 'advance' | 'remove' } : le bouton lu à l'écran
+// POST /api/kitchen/tickets/:id/seen          → Ticket, ou 404 / 409 { error: string } ; corps facultatif { text } : le bandeau lu à l'écran
 // GET  /api/kitchen/board                     → BoardLine[]
 // POST /api/kitchen/board/:dishId/sell-out    → BoardLine[], ou 404 / 409 { error: string }

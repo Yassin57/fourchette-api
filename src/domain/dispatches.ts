@@ -3,6 +3,7 @@ import { isRejection, reject } from '../rejection.ts'
 import type { Rejection } from '../rejection.ts'
 import type { Dispatch, Order } from '../types.ts'
 import { readOpenCommand, readOrder } from './orders.ts'
+import { rejectIfSoldOut } from './sold-out.ts'
 import { createTicket } from './tickets.ts'
 
 type TicketRow = { number: number; table_number: number; order_id: number; lines: number }
@@ -11,6 +12,8 @@ export function send(db: DatabaseSync, orderId: number): { number: number; order
   const order = readOpenCommand(db, orderId)
   if (isRejection(order)) return order
   if (!order.lines.some((line) => line.status === 'draft')) return reject(409, 'Aucune ligne à envoyer')
+  const soldOut = rejectIfSoldOut(db, orderId)
+  if (soldOut !== null) return soldOut
   let ticketNumber: number
   db.exec('BEGIN')
   try {
