@@ -35,19 +35,19 @@ Il contrôle Node et git, trouve les deux autres dépôts, ajoute `upstream` s'i
 
 ## Lancer
 
+Un terminal par dépôt, et dans chacun :
+
 ```
-npm run all
+npm run dev
 ```
 
-Lance l'API et les deux fronts ; Ctrl+C arrête les trois.
+| Application | Dépôt | Adresse |
+|---|---|---|
+| API | `fourchette-api` | http://localhost:3000 |
+| Caisse | `fourchette-pos` | http://localhost:5174 |
+| Cuisine | `fourchette-kitchen` | http://localhost:5173 |
 
-| Application | Adresse |
-|---|---|
-| API | http://localhost:3000 |
-| Caisse | http://localhost:5174 |
-| Cuisine | http://localhost:5173 |
-
-Seule, l'API se lance par `npm start` (ou `npm run dev`, qui redémarre à chaque modification). `DATA=empty npm start` démarre avec la carte seule (PowerShell : `$env:DATA='empty'; npm start`). La base est en mémoire : redémarrer l'API remet le même service.
+Ctrl+C arrête l'application de son terminal. Ici, `npm run dev` redémarre l'API à chaque modification ; `npm start` la lance sans surveiller les fichiers. `DATA=empty npm start` démarre avec la carte seule (PowerShell : `$env:DATA='empty'; npm start`). La base est en mémoire : redémarrer l'API remet le même service.
 
 ## Vérifier son travail
 

@@ -70,7 +70,7 @@ async function runTogether(apps: App[]): Promise<void> {
     ] as const
     for (const [label, url, name] of urls) {
       const ok = await responds(url, deadline)
-      report(`npm run all : ${label} répond (${url})`, ok, (logs.get(name) ?? []).join('\n'))
+      report(`démarrage : ${label} répond (${url})`, ok, (logs.get(name) ?? []).join('\n'))
     }
   } finally {
     await Promise.all(all.map(stop))

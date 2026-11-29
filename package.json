@@ -9,7 +9,6 @@
   "scripts": {
     "start": "node src/server.ts",
     "dev": "node --watch src/server.ts",
-    "all": "node scripts/node-check.cjs && node scripts/all.ts",
     "preflight": "node scripts/node-check.cjs && node scripts/preflight.ts",
     "typecheck": "tsc --noEmit",
     "test": "node --test",
